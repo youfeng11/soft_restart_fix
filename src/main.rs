@@ -344,7 +344,7 @@ fn bind_to_prime_core(logger: &mut Logger) {
             libc::CPU_SET(prime_cpu, &mut set);
             if libc::sched_setaffinity(0, std::mem::size_of::<libc::cpu_set_t>(), &set) == 0 {
                 logger.log_info(&format!(
-                    "[pid_wrap] 已将进程绑定至大核 CPU{} 以加速遍历\n",
+                    "[pid_wrap] Bound to prime core CPU{} to speed up the scan / 已将进程绑定至大核以加速遍历\n",
                     prime_cpu
                 ));
             }
@@ -414,16 +414,16 @@ fn update_ksud_override_description(full_desc: &str, logger: &mut Logger) {
 
     match res {
         Ok(status) if status.success() => {
-            logger.log_info("[pid_wrap] 成功通过 ksud 更新 override.description\n");
+            logger.log_info("[pid_wrap] override.description updated via ksud / 成功通过 ksud 更新 override.description\n");
         }
         Ok(status) => {
             logger.log_err(&format!(
-                "[pid_wrap] ksud 更新 override.description 异常退出: {:?}\n",
+                "[pid_wrap] ksud override.description exited unexpectedly: {:?} / ksud 更新 override.description 异常退出\n",
                 status.code()
             ));
         }
         Err(e) => {
-            logger.log_err(&format!("[pid_wrap] 调用 ksud 失败: {}\n", e));
+            logger.log_err(&format!("[pid_wrap] Failed to invoke ksud: {} / 调用 ksud 失败\n", e));
         }
     }
 }
@@ -437,7 +437,7 @@ fn update_module_description(tag: &str, logger: &mut Logger) {
     } else if let Ok(c) = std::fs::read_to_string("module.prop") {
         (c, PathBuf::from("module.prop"))
     } else {
-        logger.log_info("[pid_wrap] 未找到 module.prop，跳过简介更新\n");
+        logger.log_info("[pid_wrap] module.prop not found, skipping description update / 未找到 module.prop，跳过简介更新\n");
         return;
     };
 
@@ -454,14 +454,14 @@ fn update_module_description(tag: &str, logger: &mut Logger) {
 
     if write_success {
         if std::fs::rename(&temp_target, &target_path).is_ok() {
-            logger.log_info(&format!("[pid_wrap] 成功更新模块可变简介: {}\n", tag));
+            logger.log_info(&format!("[pid_wrap] Module description updated: {} / 成功更新模块可变简介\n", tag));
         } else {
             let _ = std::fs::remove_file(&temp_target);
-            logger.log_err("[pid_wrap] 重命名 module.tmp 失败\n");
+            logger.log_err("[pid_wrap] Failed to rename module.tmp / 重命名 module.tmp 失败\n");
         }
     } else {
         let _ = std::fs::remove_file(&temp_target);
-        logger.log_err("[pid_wrap] 写入 module.tmp 失败\n");
+        logger.log_err("[pid_wrap] Failed to write module.tmp / 写入 module.tmp 失败\n");
     }
 
     if !updated_desc.is_empty() {
@@ -479,12 +479,12 @@ fn try_fast_wrap(cur_pid: libc::pid_t, logger: &mut Logger) -> std::io::Result<b
         Ok(f) => f,
         Err(e) => {
             logger.log_err(&format!(
-                "[pid_wrap] 打开 /proc/sys/kernel/pid_max 失败: {} (raw_os_error={:?})\n",
+                "[pid_wrap] Failed to open /proc/sys/kernel/pid_max: {} (raw_os_error={:?}) / 打开 /proc/sys/kernel/pid_max 失败\n",
                 e,
                 e.raw_os_error()
             ));
             logger
-                .log_err("[pid_wrap] 提示: 常见原因为 SELinux 拦截 (avc: denied) 或无 root 权限\n");
+                .log_err("[pid_wrap] Hint: usually caused by an SELinux denial (avc: denied) or missing root / 提示: 常见原因为 SELinux 拦截 (avc: denied) 或无 root 权限\n");
             return Ok(false);
         }
     };
@@ -492,7 +492,7 @@ fn try_fast_wrap(cur_pid: libc::pid_t, logger: &mut Logger) -> std::io::Result<b
     let mut orig_buf = String::new();
     if let Err(e) = file.read_to_string(&mut orig_buf) {
         logger.log_err(&format!(
-            "[pid_wrap] 读取 /proc/sys/kernel/pid_max 失败: {}\n",
+            "[pid_wrap] Failed to read /proc/sys/kernel/pid_max: {} / 读取 /proc/sys/kernel/pid_max 失败\n",
             e
         ));
         return Ok(false);
@@ -502,7 +502,7 @@ fn try_fast_wrap(cur_pid: libc::pid_t, logger: &mut Logger) -> std::io::Result<b
         Ok(val) => val,
         Err(_) => {
             logger.log_err(&format!(
-                "[pid_wrap] 解析 pid_max 失败: 原始内容: '{}'\n",
+                "[pid_wrap] Failed to parse pid_max, raw content: '{}' / 解析 pid_max 失败\n",
                 orig_buf.trim()
             ));
             return Ok(false);
@@ -511,7 +511,7 @@ fn try_fast_wrap(cur_pid: libc::pid_t, logger: &mut Logger) -> std::io::Result<b
 
     if orig_pid_max <= 300 {
         logger.log_err(&format!(
-            "[pid_wrap] 读取到异常的 pid_max 原始值: {}\n",
+            "[pid_wrap] Abnormal original pid_max value: {} / 读取到异常的 pid_max 原始值\n",
             orig_pid_max
         ));
         return Ok(false);
@@ -521,7 +521,7 @@ fn try_fast_wrap(cur_pid: libc::pid_t, logger: &mut Logger) -> std::io::Result<b
     let temp_max = (cur + 64).max(MIN_SAFE_TEMP_PID_MAX);
 
     logger.log_info(&format!(
-        "[pid_wrap] 当前进程 PID={}, 系统原始 pid_max={}\n",
+        "[pid_wrap] Current PID={}, original system pid_max={} / 当前进程 PID 与系统原始 pid_max\n",
         cur, orig_pid_max
     ));
 
@@ -529,7 +529,7 @@ fn try_fast_wrap(cur_pid: libc::pid_t, logger: &mut Logger) -> std::io::Result<b
     let temp_content = (temp_max < orig_pid_max).then(|| format!("{}\n", temp_max));
     if temp_content.is_none() {
         logger.log_info(&format!(
-            "[pid_wrap] 当前 PID 已接近系统上限 ({})，无需收缩参数，直接执行极速自然回绕...\n",
+            "[pid_wrap] Current PID is near the system limit ({}), skip shrinking and run fast natural wraparound directly... / 当前 PID 已接近系统上限，无需收缩参数，直接执行极速自然回绕...\n",
             orig_pid_max
         ));
     }
@@ -542,25 +542,25 @@ fn try_fast_wrap(cur_pid: libc::pid_t, logger: &mut Logger) -> std::io::Result<b
     ) {
         Ok(stats) => stats,
         Err(FastWrapError::Setup(error)) => {
-            logger.log_err(&format!("[pid_wrap] 极速通道准备失败: {}\n", error));
+            logger.log_err(&format!("[pid_wrap] Fast path setup failed: {} / 极速通道准备失败\n", error));
             return Ok(false);
         }
         Err(FastWrapError::Restore(error)) => return Err(error),
     };
 
     if stats.consecutive_failures >= 10 {
-        logger.log_err("[pid_wrap] 极速通道连续 clone 失败，已尝试恢复原始 pid_max\n");
+        logger.log_err("[pid_wrap] Fast path hit consecutive clone failures; attempted to restore original pid_max / 极速通道连续 clone 失败，已尝试恢复原始 pid_max\n");
     }
     if !stats.wrapped {
         logger.log_err(&format!(
-            "[pid_wrap] 尝试 {} 次 clone 未检测到回绕，回退到常规模式\n",
+            "[pid_wrap] No wraparound detected after {} clones, falling back to normal mode / 尝试多次 clone 未检测到回绕，回退到常规模式\n",
             stats.attempts
         ));
         return Ok(false);
     }
 
     logger.log_info(&format!(
-        "[pid_wrap] 内核极速回绕成功！仅历经 {} 次 clone，PID 已重置到低位: {} (已确保 pid_max={})\n",
+        "[pid_wrap] Kernel fast wraparound succeeded! Only {} clones, PID reset to a low value: {} (pid_max={} ensured) / 内核极速回绕成功\n",
         stats.attempts, stats.pid, orig_pid_max
     ));
     Ok(true)
@@ -568,7 +568,7 @@ fn try_fast_wrap(cur_pid: libc::pid_t, logger: &mut Logger) -> std::io::Result<b
 
 // 兜底方案：常规循环回绕（回绕即停）
 fn fallback_wrap(init_pid: libc::pid_t, logger: &mut Logger, ts_start: Instant) -> bool {
-    logger.log_info("[pid_wrap] ⚠️ 极速通道不可用，降级进入常规循环回绕 (逐个遍历消耗 PID)...\n");
+    logger.log_info("[pid_wrap] ⚠️ Fast path unavailable, downgrading to normal-loop wraparound (burning PIDs one by one)... / 极速通道不可用，降级进入常规循环回绕\n");
 
     // 绑定至超大核，减少跨核缓存失效
     bind_to_prime_core(logger);
@@ -585,7 +585,7 @@ fn fallback_wrap(init_pid: libc::pid_t, logger: &mut Logger, ts_start: Instant) 
             consecutive_failures += 1;
             if consecutive_failures >= 100 {
                 logger
-                    .log_err("[pid_wrap] 连续 clone 失败达到 100 次，系统资源受限，中止降级回绕\n");
+                    .log_err("[pid_wrap] Reached 100 consecutive clone failures; system resources limited, aborting fallback wraparound / 连续 clone 失败达到 100 次，系统资源受限，中止降级回绕\n");
                 return false;
             }
             std::thread::yield_now();
@@ -605,7 +605,7 @@ fn fallback_wrap(init_pid: libc::pid_t, logger: &mut Logger, ts_start: Instant) 
     let s = ms / 1000.0;
 
     logger.log_info(&format!(
-        "[pid_wrap] 降级通道完成: 共遍历 {} 次 clone, 最终重置到低位 PID={}, 总耗时: {:.2} ms ({:.2} s)\n",
+        "[pid_wrap] Fallback done: {} clones in total, final low PID={}, elapsed: {:.2} ms ({:.2} s) / 降级通道完成\n",
         fork_count, final_pid, ms, s
     ));
     true
@@ -617,17 +617,17 @@ fn main() {
 
     let init_pid = std::process::id() as libc::pid_t;
     logger.log_info(&format!(
-        "[pid_wrap] 开始执行 PID 修复, 当前进程 PID={}\n",
+        "[pid_wrap] Starting PID fix, current process PID={} / 开始执行 PID 修复\n",
         init_pid
     ));
 
     // 若当前 PID 本身已经处于安全低位，无需折腾内核，直接标记成功
     if init_pid < SAFE_LOW_PID_THRESHOLD {
         logger.log_info(&format!(
-            "[pid_wrap] ✅ 当前 PID ({}) 已处于安全低位 (< {})，无需回绕\n",
+            "[pid_wrap] ✅ Current PID ({}) is already in the safe low range (< {}), no wraparound needed / 当前 PID 已处于安全低位，无需回绕\n",
             init_pid, SAFE_LOW_PID_THRESHOLD
         ));
-        update_module_description("[✅已生效]", &mut logger);
+        update_module_description("[✅ Active / 已生效]", &mut logger);
         return;
     }
 
@@ -645,10 +645,10 @@ fn main() {
                 libc::signal(libc::SIGCHLD, libc::SIG_DFL);
             }
             logger.log_err(&format!(
-                "[pid_wrap] ❌ 恢复 pid_max 失败: {}，中止 PID 回绕\n",
+                "[pid_wrap] ❌ Failed to restore pid_max: {}, aborting PID wraparound / 恢复 pid_max 失败，中止 PID 回绕\n",
                 error
             ));
-            update_module_description("[❌错误]", &mut logger);
+            update_module_description("[❌ Error / 错误]", &mut logger);
             std::process::exit(1);
         }
     };
@@ -661,10 +661,10 @@ fn main() {
         let elapsed = ts_start.elapsed();
         let ms = elapsed.as_secs_f64() * 1000.0;
         logger.log_info(&format!(
-            "[pid_wrap] ✅ 极速通道成功！总耗时: {:.2} ms\n",
+            "[pid_wrap] ✅ Fast path succeeded! Total elapsed: {:.2} ms / 极速通道成功\n",
             ms
         ));
-        update_module_description("[✅已生效]", &mut logger);
+        update_module_description("[✅ Active / 已生效]", &mut logger);
         return;
     }
 
@@ -677,10 +677,10 @@ fn main() {
     }
 
     if fallback_ok {
-        update_module_description("[✅已生效 (备用方案)]", &mut logger);
+        update_module_description("[✅ Active (Fallback) / 已生效 (备用方案)]", &mut logger);
     } else {
-        update_module_description("[❌错误]", &mut logger);
-        logger.log_err("[pid_wrap] ❌ PID 回绕失败，已更新模块简介状态为错误\n");
+        update_module_description("[❌ Error / 错误]", &mut logger);
+        logger.log_err("[pid_wrap] ❌ PID wraparound failed; module description status set to error / PID 回绕失败，已更新模块简介状态为错误\n");
         std::process::exit(1);
     }
 }

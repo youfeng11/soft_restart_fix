@@ -7,7 +7,7 @@ elif [ -x "$MODDIR/pid_wrap" ]; then
     exec "$MODDIR/pid_wrap"
 fi
 
-tag="[❌错误，模块文件缺失]"
+tag="[❌ Error: Module Files Missing / 错误，模块文件缺失]"
 prop_file="$MODDIR/module.prop"
 
 if [ -f "$prop_file" ]; then
